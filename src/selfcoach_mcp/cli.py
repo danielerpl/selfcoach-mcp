@@ -91,3 +91,7 @@ def main() -> None:
               f"{r['daily']} days of metrics.")
     else:
         print(USAGE)
+
+
+if __name__ == "__main__":
+    main()

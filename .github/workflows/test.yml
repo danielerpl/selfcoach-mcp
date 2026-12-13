@@ -1,10 +1,21 @@
 name: tests
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync
       - run: uv run pytest -q
+      - name: CLI smoke test
+        run: |
+          uv run selfcoach-mcp --help
+          uv run selfcoach-mcp check
+        continue-on-error: true
+      - name: MCP server starts and lists tools and commands
+        run: uv run python tests/smoke_server.py
