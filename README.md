@@ -44,44 +44,53 @@ a week, max 1h on weekdays"), so the advice follows your training phase.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), a Garmin Connect account
-with an email and password, and an MCP client such as Claude Desktop or Claude Code.
+Works on **Windows, macOS and Linux**, with the **free** Claude plan (Claude Desktop). You need a
+Garmin Connect account with an email and password.
+
+**1. Install** [uv](https://docs.astral.sh/uv/getting-started/installation/), then selfcoach. Use
+PowerShell on Windows or Terminal on Mac, and reopen it after installing uv:
 
 ```bash
-# 1. Log in once: email, password and MFA code if enabled. Only tokens are saved, never the password.
-uvx --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp login
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+# macOS / Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 2. First download: 6 months of history, takes a few minutes.
-uvx --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp sync --days 180
-
-# 3. Connect it to Claude Code…
-claude mcp add selfcoach -s user -- uvx --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp
+uv tool install git+https://github.com/danielerpl/selfcoach-mcp
 ```
 
-…or to **Claude Desktop** (Settings → Developer → Edit Config), using the full path that
-`which uvx` prints:
+**2. Log in to Garmin once and download your history.** Only tokens are saved, never the password:
+
+```bash
+selfcoach-mcp login
+selfcoach-mcp sync --days 180
+```
+
+**3. Connect it to Claude Desktop** (*Settings → Developer → Edit Config*). Use the full path
+printed by `where.exe selfcoach-mcp` (Windows) or `which selfcoach-mcp` (Mac):
 
 ```json
 {
   "mcpServers": {
-    "selfcoach": {
-      "command": "/Users/you/.local/bin/uvx",
-      "args": ["--from", "git+https://github.com/danielerpl/selfcoach-mcp", "selfcoach-mcp"]
-    }
+    "selfcoach": { "command": "C:\\Users\\you\\.local\\bin\\selfcoach-mcp.exe" }
   }
 }
 ```
 
-Open a **new** session (servers are loaded at start-up), type `/` and run the `start` command,
-or just ask: *"How am I today?"*
+On Mac: `"command": "/Users/you/.local/bin/selfcoach-mcp"`. Quit Claude Desktop completely,
+reopen it and ask *"How am I today?"*. The ready-made commands are in the **+** menu → *selfcoach*.
+
+With **Claude Code** (paid plans) step 3 is instead: `claude mcp add selfcoach -s user -- selfcoach-mcp`.
+
+The [setup guide](docs/setup.md) walks through every step for Windows and Mac, with examples
+of what to expect and a troubleshooting table.
 
 **On your phone or in claude.ai?** The server can also run on a home server or VPS and be added
 as a custom connector, so it works in every Claude app, mobile included. See
 [remote mode](docs/remote.md).
 
-**The [setup guide](docs/setup.md) explains everything in detail.** It covers how the Garmin
-connection works, MFA, Google/Apple accounts, what data is downloaded and where it goes, other
-clients, running from a clone, and troubleshooting.
+The setup guide also covers how the Garmin connection works, MFA, Google/Apple accounts, what
+data is downloaded and where it goes, other apps, and running from a clone.
 
 ## Commands
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1
+
+- Windows: terminal commands (`check`, `sync`, `login`) no longer crash with `UnicodeEncodeError`
+  on consoles with a legacy code page; output uses plain text markers.
+- Install with `uv tool install`, so `selfcoach-mcp` is a real command on every system, and Claude
+  Desktop points straight at it (no `uvx` arguments).
+- Setup guide rewritten for Windows and Mac step by step, with the Claude plans (works with
+  Claude Desktop on the free plan) and a troubleshooting table for common Windows errors.
+- CI runs tests and an MCP smoke test on Linux, Windows and macOS.
+
 ## 0.4.0
 
 - Remote mode: `selfcoach-mcp serve --http` serves MCP over HTTPS with built-in single-user OAuth

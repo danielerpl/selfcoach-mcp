@@ -15,7 +15,6 @@ jobs:
       - name: CLI smoke test
         run: |
           uv run selfcoach-mcp --help
-          uv run selfcoach-mcp check
-        continue-on-error: true
+          uv run selfcoach-mcp check || echo "check exited non-zero (expected: no Garmin login in CI)"
       - name: MCP server starts and lists tools and commands
         run: uv run python tests/smoke_server.py

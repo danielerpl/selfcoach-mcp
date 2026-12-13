@@ -16,7 +16,7 @@ async def main() -> None:
         result = await s.get_prompt("today", {})
         assert "today_status" in result.messages[0].content.text
         status = await s.call_tool("today_status", {})
-        print("today_status without login ->", status.content[0].text[:120])
+        print("today_status without login ->", ascii(status.content[0].text[:120]))
 
 
 asyncio.run(main())

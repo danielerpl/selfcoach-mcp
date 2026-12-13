@@ -8,7 +8,7 @@ behind the scenes so you know exactly what the server does with your account.
 - [3. Install](#3-install)
 - [4. Log in (once)](#4-log-in-once)
 - [5. Download your history](#5-download-your-history)
-- [6. Connect your MCP client](#6-connect-your-mcp-client)
+- [6. Connect your AI app](#6-connect-your-ai-app)
 - [7. First conversation and commands](#7-first-conversation-and-commands)
 - [8. What data is downloaded, and how it stays fresh](#8-what-data-is-downloaded-and-how-it-stays-fresh)
 - [9. Workouts on your watch](#9-workouts-on-your-watch)
@@ -25,12 +25,23 @@ You need:
 |---|---|
 | **A Garmin watch synced to Garmin Connect** | The server reads what the watch uploads to Garmin Connect. It never talks to the watch directly. |
 | **A Garmin Connect email + password** | If you sign in with Google or Apple you have no Garmin password yet: on the Garmin sign-in page choose *Forgot password* to create one. Signing in with Google/Apple keeps working afterwards. |
-| **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | Python package runner. macOS/Linux: `curl -LsSf https://astral.sh/uv/install.sh \| sh`. Windows: `powershell -c "irm https://astral.sh/uv/install.ps1 \| iex"`. It installs the right Python by itself. |
-| **An MCP client** | Claude Desktop, Claude Code, or any client that supports local (stdio) MCP servers. |
+| **A computer with Windows 10/11, macOS or Linux** | Everything runs on it. No server needed. |
+| **An AI app that supports MCP** | **Claude Desktop** (works with the **free** Claude plan), Claude Code (paid plans), Cursor, VS Code… See [which Claude plan do I need?](#which-claude-plan-do-i-need) |
 
 To get the most out of it, **wear the watch at night**. Sleep, HRV, Training Readiness and a
 reliable resting heart rate all come from the night. Without them the daily suggestion relies on
 Body Battery and training load only, and says so.
+
+### Which Claude plan do I need?
+
+| Plan | What works |
+|---|---|
+| **Free** | **Claude Desktop** on your computer with selfcoach installed locally (this guide). Not on the phone. Daily message limits are low, but enough for a morning check and a few questions. |
+| **Free, with your own server** | One *custom connector* is allowed on Free, so a [remote server](remote.md) also works on claude.ai and the mobile apps. |
+| **Pro / Max / Team** | All of the above, plus Claude Code and higher limits. |
+
+`claude mcp add …` commands are for **Claude Code** only. With Claude Desktop you don't need
+them: follow [step 6](#claude-desktop-windows-and-mac).
 
 ## 2. How the Garmin connection works
 
@@ -70,35 +81,62 @@ Key points:
 
 ## 3. Install
 
-There are two ways to install. Pick one.
+You install two things: **uv**, a small tool that downloads the right Python by itself, and then
+**selfcoach-mcp**.
 
-**A. No clone (recommended for users).** `uvx` downloads and runs the server from GitHub. Every
-command below starts with:
+### Windows
 
-```bash
-uvx --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp …
+Open **PowerShell** (Start menu → type *PowerShell* → open it) and run:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-To save typing, you can define an alias:
+**Close PowerShell and open it again** so the new commands are found. Then:
 
-```bash
-alias selfcoach-mcp='uvx --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp'
+```powershell
+uv tool install git+https://github.com/danielerpl/selfcoach-mcp
 ```
 
-**B. From a clone (for development or to pin a version).**
+Check that it worked and note the path it prints. You'll need it in step 6:
 
-```bash
-git clone https://github.com/danielerpl/selfcoach-mcp
-cd selfcoach-mcp
-uv sync
-# then use: uv run selfcoach-mcp …
+```powershell
+where.exe selfcoach-mcp
+# C:\Users\<you>\.local\bin\selfcoach-mcp.exe
 ```
 
-The rest of this guide writes plain `selfcoach-mcp`. Prefix it as above.
+In PowerShell, use `where.exe`. Plain `where` is a different command and prints nothing.
+
+### macOS / Linux
+
+Open **Terminal** and run:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Close the terminal and open it again, then:
+
+```bash
+uv tool install git+https://github.com/danielerpl/selfcoach-mcp
+which selfcoach-mcp
+# /Users/<you>/.local/bin/selfcoach-mcp
+```
+
+### Checking the install
+
+After this, `selfcoach-mcp` is a normal command in the terminal. If you get *"not recognized"*
+(Windows) or *"command not found"* (macOS/Linux), run `uv tool update-shell`, then close and
+reopen the terminal.
+
+**For developers**, from a clone instead:
+`git clone https://github.com/danielerpl/selfcoach-mcp && cd selfcoach-mcp && uv sync`, then use
+`uv run selfcoach-mcp …`.
 
 ## 4. Log in (once)
 
-Run this in a terminal, not inside the AI chat, because it asks for your password:
+Run this in the terminal (PowerShell on Windows), not inside the AI chat, because it asks for your
+password:
 
 ```bash
 selfcoach-mcp login
@@ -112,6 +150,8 @@ Logged in as Jane Doe. Tokens saved in /Users/you/.selfcoach/tokens
 Your password was not stored. You can now start the MCP server.
 ```
 
+The password does not appear while you type it. That's normal: type it and press Enter.
+
 Then check that everything is in place:
 
 ```bash
@@ -119,11 +159,13 @@ selfcoach-mcp check
 ```
 
 ```
-Tokens:   /Users/you/.selfcoach/tokens ✅
+Tokens:   /Users/you/.selfcoach/tokens OK
 Database: sqlite:////Users/you/.selfcoach/garmin.db
-Garmin:   ✅ connected as Jane Doe (profile 12345678)
+Garmin:   OK, connected as Jane Doe (profile 12345678)
 Local:    0 activities, 0 days of metrics, last sync never
 ```
+
+On Windows the folder is `C:\Users\<you>\.selfcoach`.
 
 Notes:
 
@@ -138,8 +180,8 @@ Notes:
 ## 5. Download your history
 
 The first time a tool runs, it downloads the last 60 days by itself. That can take a couple of
-minutes, and some MCP clients time out a tool call that slow. It is better to do the first
-download from the terminal:
+minutes, and some apps time out a tool call that slow. It is better to do the first download from
+the terminal:
 
 ```bash
 selfcoach-mcp sync --days 180     # up to 730 days
@@ -152,62 +194,83 @@ Garmin's limits. 180 days takes about 4–6 minutes. You only do this once.
 Trends and the training-load baseline get better with more history. Four weeks is the minimum
 for meaningful comparisons, and 3–6 months is ideal.
 
-## 6. Connect your MCP client
+## 6. Connect your AI app
 
-The client starts `selfcoach-mcp` itself, with no arguments, and talks to it over stdio. You don't
-run the server by hand.
+The app starts `selfcoach-mcp` by itself whenever it needs it. You don't run the server by hand
+and you don't keep a terminal open.
 
-### Claude Code
+### Claude Desktop (Windows and Mac)
+
+Works with the **free** Claude plan.
+
+1. Install Claude Desktop from [claude.ai/download](https://claude.ai/download) and sign in.
+2. Open **Settings → Developer → Edit Config**. That opens the `claude_desktop_config.json` file
+   in your text editor.
+3. Replace its content with the block for your system, put in **your** path from step 3, and save.
+
+   **Windows.** Every `\` in the path is written twice:
+
+   ```json
+   {
+     "mcpServers": {
+       "selfcoach": {
+         "command": "C:\\Users\\<you>\\.local\\bin\\selfcoach-mcp.exe",
+         "env": { "SELFCOACH_LANGUAGE": "Italian" }
+       }
+     }
+   }
+   ```
+
+   **Mac:**
+
+   ```json
+   {
+     "mcpServers": {
+       "selfcoach": {
+         "command": "/Users/<you>/.local/bin/selfcoach-mcp",
+         "env": { "SELFCOACH_LANGUAGE": "Italian" }
+       }
+     }
+   }
+   ```
+
+   `SELFCOACH_LANGUAGE` is optional. It sets the language of the ready-made commands, so remove
+   that line or change it, for example to `"English"`. If the file already has other servers, add
+   the `"selfcoach": {…}` block inside the existing `"mcpServers"` instead of replacing everything.
+4. **Quit Claude Desktop completely and reopen it.** Closing the window is not enough:
+   - Windows: icon next to the clock (bottom right, maybe under `^`) → right-click → **Quit**.
+   - Mac: **Cmd+Q**.
+5. Start a new chat and ask *"How am I today?"*. Claude asks permission the first time it uses a
+   selfcoach tool.
+
+**Where the ready-made commands are:** in Claude Desktop, typing `/` shows *skills*, not these
+commands. Click **+** next to the message box → **selfcoach** → pick `start`, `today`, `week`…
+Or just ask in plain words: the tools are used either way.
+
+The file lives in `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or
+`~/Library/Application Support/Claude/claude_desktop_config.json` (Mac). If Claude Desktop was
+installed from the Microsoft Store the path can differ, so always open it from *Edit Config*.
+
+### Claude Code (paid plans)
 
 ```bash
-# no clone
-claude mcp add selfcoach -s user -- uvx --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp
-# from a clone
-claude mcp add selfcoach -s user -- uv --directory /path/to/selfcoach-mcp run selfcoach-mcp
+claude mcp add selfcoach -s user -- selfcoach-mcp
 ```
 
 Check it with `claude mcp list`. The server should appear as connected. Then open a **new**
 session: servers are loaded when a session starts, so a session that was already open (or one
 resumed with `--continue`) won't see it. Inside the session, `/mcp` → *selfcoach* → *View tools*
-lists the tools.
+lists the tools, and the commands are `/mcp__selfcoach__today` etc.
 
-### Claude Desktop
+### Other apps (Cursor, VS Code, Windsurf, …)
 
-Open *Settings → Developer → Edit Config*. That opens `claude_desktop_config.json`:
-
-- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
-
-Add:
-
-```json
-{
-  "mcpServers": {
-    "selfcoach": {
-      "command": "/Users/you/.local/bin/uvx",
-      "args": ["--from", "git+https://github.com/danielerpl/selfcoach-mcp", "selfcoach-mcp"],
-      "env": { "SELFCOACH_ALLOW_WRITE": "1" }
-    }
-  }
-}
-```
-
-Use the **full path** to `uvx` (`which uvx` on macOS/Linux, `where uvx` on Windows), because
-Claude Desktop doesn't see your shell's `PATH`. From a clone, use `"command": "/full/path/to/uv"`
-and `"args": ["--directory", "/path/to/selfcoach-mcp", "run", "selfcoach-mcp"]`.
-
-Fully quit and reopen Claude Desktop. The tools appear under the 🔌/tools icon, and the commands
-in the **+** menu under *selfcoach*.
-
-### Other clients (Cursor, VS Code, Windsurf, …)
-
-Any client that runs local MCP servers works. Configure a stdio server with command `uvx` and
-args `--from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp`.
+Any app that runs local MCP servers works. Add a "stdio" server whose command is the full path to
+`selfcoach-mcp` from step 3, with no arguments.
 
 ## 7. First conversation and commands
 
-The quickest way in is the **`start`** command. In Claude Code type `/mcp__selfcoach__start`
-(type `/selfcoach` and autocomplete does the rest); in Claude Desktop pick it from the **+** menu.
+The quickest way in is the **`start`** command. In Claude Desktop pick it from the **+** menu → *selfcoach*;
+in Claude Code type `/mcp__selfcoach__start` (type `/selfcoach` and autocomplete does the rest).
 It checks what data you have, asks for your goal and explains the routine.
 
 | Command | When |
@@ -260,7 +323,7 @@ recent models. Missing metrics show as `-` and are left out of the suggestion.
 
 **Where it's stored:** `~/.selfcoach/garmin.db` (SQLite). It's a regular file, so you can back
 it up, copy it to another machine or open it with any SQLite viewer. To use Postgres/Supabase
-instead, install with the extra (`uvx --from 'selfcoach-mcp[postgres] @ git+https://github.com/danielerpl/selfcoach-mcp' selfcoach-mcp`)
+instead, install with the extra (`uv tool install 'selfcoach-mcp[postgres] @ git+https://github.com/danielerpl/selfcoach-mcp'`)
 and set `SELFCOACH_DB_URL=postgresql+psycopg://user:pass@host:5432/db`. The schema is created
 automatically.
 
@@ -291,11 +354,12 @@ Safeguards:
 
 ## 10. Updating, moving, uninstalling
 
-- **Update** (uvx): `uvx --refresh --from git+https://github.com/danielerpl/selfcoach-mcp selfcoach-mcp check`,
-  then restart the client. From a clone: `git pull && uv sync`.
+- **Update**: `uv tool upgrade selfcoach-mcp`, then quit and reopen your AI app. From a clone:
+  `git pull && uv sync`.
 - **Another computer**: copy `~/.selfcoach/` (tokens + database), or log in again there.
 - **Log out**: `selfcoach-mcp logout` deletes the tokens and keeps the database.
-- **Remove everything**: remove the server from your client config and delete `~/.selfcoach/`.
+- **Remove everything**: remove the server from your app's config, run `uv tool uninstall selfcoach-mcp`
+  and delete `~/.selfcoach/` (`C:\Users\<you>\.selfcoach` on Windows).
   Workouts already on your Garmin calendar stay there until you delete them in Garmin Connect.
 
 ## 11. Troubleshooting
@@ -310,7 +374,12 @@ Safeguards:
 | Resting HR marked ⚪ unreliable | No sleep recorded that night, so Garmin estimated it during the day. Wear the watch at night. |
 | Tools or commands not showing in Claude Code | Open a new session (not `--continue`), then `/mcp`. Check `claude mcp list` shows *selfcoach ✔ Connected*. |
 | Not available on claude.ai, the mobile app or in Connectors | A **local** server only works for clients on that computer (Claude Code, Claude Desktop, Cursor…), and each client has its own config. For claude.ai and mobile use [remote mode](remote.md). |
-| Server not showing in Claude Desktop | Use the absolute path to `uvx`, check the JSON is valid, fully quit and reopen the app. Logs: `~/Library/Logs/Claude/mcp*.log` (macOS) or `%APPDATA%\Claude\logs` (Windows). |
+| Server not showing in Claude Desktop | Use the **full path** to `selfcoach-mcp` (`where.exe selfcoach-mcp` on Windows, `which selfcoach-mcp` on Mac). On Windows double every `\` in the JSON. Check the JSON is valid (no missing commas or braces). Quit the app completely and reopen it. Logs: `%APPDATA%\Claude\logs\mcp-server-selfcoach.log` (Windows) or `~/Library/Logs/Claude/mcp-server-selfcoach.log` (Mac). |
+| `claude : The term 'claude' is not recognized` | That's a Claude Code command. With Claude Desktop you don't need it: follow [step 6](#claude-desktop-windows-and-mac). |
+| `selfcoach-mcp : The term … is not recognized` / `command not found` | Close and reopen the terminal after installing. If it persists, run `uv tool update-shell`, then reopen the terminal. |
+| `uv` not recognized right after installing it (Windows) | Close and reopen PowerShell. |
+| Commands (`start`, `today`…) not found with `/` in Claude Desktop | In Claude Desktop they are in the **+** menu → *selfcoach*. `/` only lists skills. |
+| `UnicodeEncodeError` in the terminal on Windows | Fixed in 0.4.1. Update with `uv tool upgrade selfcoach-mcp`. |
 | Workout not on the watch | Sync the watch with Garmin Connect. Check that the watch model supports structured workouts for that sport. |
 | Exercise name rejected | The error lists the closest names in Garmin's catalog. The model retries with one of them. |
 | Everything broke after a Garmin change | Update (see [section 10](#10-updating-moving-uninstalling)). Fixes usually land quickly in python-garminconnect. If not, open an issue. |

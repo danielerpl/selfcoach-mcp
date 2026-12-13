@@ -51,7 +51,7 @@ def explain(err: Exception) -> str:
     if "Username and password are required" in msg or "garth-format" in msg or "token" in msg.lower():
         return (
             "No valid Garmin tokens found. Run the one-time login in a terminal: "
-            "`selfcoach-mcp login` (or `uv run selfcoach-mcp login` from a clone)."
+            "`selfcoach-mcp login` (see the setup guide if the command is not found)."
         )
     return f"Garmin login failed: {type(err).__name__}: {msg}"
 

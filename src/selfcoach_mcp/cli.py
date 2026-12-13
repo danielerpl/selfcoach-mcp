@@ -23,14 +23,14 @@ def _check() -> int:
     from .auth import AuthError, get_client, has_tokens
     from .config import DB_URL, TOKEN_DIR
 
-    print(f"Tokens:   {TOKEN_DIR} {'✅' if has_tokens() else '❌ missing — run: selfcoach-mcp login'}")
+    print(f"Tokens:   {TOKEN_DIR} {'OK' if has_tokens() else 'MISSING - run: selfcoach-mcp login'}")
     safe_url = DB_URL.split("@")[-1] if "@" in DB_URL else DB_URL
     print(f"Database: {safe_url}")
     try:
         g = get_client()
-        print(f"Garmin:   ✅ connected as {g.get_full_name()} (profile {g.profile_id})")
+        print(f"Garmin:   OK, connected as {g.get_full_name()} (profile {g.profile_id})")
     except AuthError as e:
-        print(f"Garmin:   ❌ {e}")
+        print(f"Garmin:   ERROR - {e}")
         return 1
     n_act = db.query(select(func.count()).select_from(db.activities))[0]
     n_day = db.query(select(func.count()).select_from(db.daily))[0]
@@ -40,11 +40,21 @@ def _check() -> int:
     return 0
 
 
+def _safe_console() -> None:
+    """Windows consoles often use a legacy code page: never crash on a character it lacks."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main() -> None:
     if len(sys.argv) == 1:
         from .server import main as serve
         serve()
         return
+    _safe_console()
     parser = argparse.ArgumentParser(prog="selfcoach-mcp", usage=USAGE)
     sub = parser.add_subparsers(dest="cmd")
     sv = sub.add_parser("serve")
@@ -86,7 +96,7 @@ def main() -> None:
         try:
             r = sync(max(1, min(args.days, 730)), force=args.force)
         except AuthError as e:
-            sys.exit(f"⚠️ {e}")
+            sys.exit(f"Error: {e}")
         print(f"Synced: {r['activities']} activities, {r['planned']} planned workouts, "
               f"{r['daily']} days of metrics.")
     else:
