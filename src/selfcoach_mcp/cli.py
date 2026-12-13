@@ -5,7 +5,7 @@ import argparse
 import sys
 
 USAGE = """\
-selfcoach-mcp              start the MCP server (stdio) — this is what your MCP client runs
+selfcoach-mcp              start the MCP server (stdio) - this is what your MCP client runs
 selfcoach-mcp login        one-time login: email, password, MFA code; saves tokens only
 selfcoach-mcp check        verify tokens, Garmin connection and local database
 selfcoach-mcp sync [-d N]  download the last N days now (default 60, max 730)

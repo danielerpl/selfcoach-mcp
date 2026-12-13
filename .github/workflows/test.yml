@@ -13,6 +13,7 @@ jobs:
       - run: uv sync
       - run: uv run pytest -q
       - name: CLI smoke test
+        shell: bash
         run: |
           uv run selfcoach-mcp --help
           uv run selfcoach-mcp check || echo "check exited non-zero (expected: no Garmin login in CI)"
